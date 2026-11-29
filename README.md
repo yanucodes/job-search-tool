@@ -207,6 +207,46 @@ demo companies are served from the same copy, as they are saved.
 the dates they are saved with, for a look at the output without running
 anything.
 
+## AI assistant (MCP server)
+
+```sh
+python mcp_server.py
+```
+
+`mcp_server.py` offers the tracker's operations to an AI assistant that
+speaks the [Model Context Protocol](https://modelcontextprotocol.io), such
+as Claude Code, as tools built with [FastMCP](https://gofastmcp.com). The
+assistant starts it as a subprocess and talks to it over stdin and stdout,
+so nothing listens on a port. To register it with Claude Code, give the
+interpreter of the virtual environment and the script, both as absolute
+paths:
+
+```sh
+claude mcp add job-search-tracker -- /path/to/job-search-tool/.venv/bin/python /path/to/job-search-tool/mcp_server.py
+```
+
+The tools do what the web interface does, through the same classes:
+
+| Tool | What it does |
+|---|---|
+| `list_entries` | lists the entries, filtered by kind, status or a search in title and company |
+| `get_entry` | shows one entry in full, with the statuses its kind can take |
+| `add_entry` | adds an entry of any kind |
+| `set_status` | moves an entry along its timeline, as the status form does |
+| `reschedule_interview` | moves the latest recorded conversation to another day, for one that was put off |
+| `set_priority` | sets or clears the priority |
+| `set_texts` | replaces the description or the notes |
+| `edit_details` | corrects title, company, location, link, publication date or contact |
+| `list_companies`, `add_company`, `update_company` | the same for the *Companies* list |
+
+Entries and companies are addressed by their id, which `list_entries` and
+`list_companies` give, because their place in the list can change between
+two calls. What the assistant sends is checked as a form is: a status the
+kind of entry does not have, a date that is not an ISO date, or a required
+field left empty is refused with a message saying why, and nothing is
+written. Every call reads the files afresh and saves at once, so the web
+interface can stay open alongside. Deleting is left to the web interface.
+
 ## Output directory
 
 Everything the tool saves lives in the configured output directory:
