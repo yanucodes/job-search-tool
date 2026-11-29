@@ -237,6 +237,7 @@ The tools do what the web interface does, through the same classes:
 | `set_priority` | sets or clears the priority |
 | `set_texts` | replaces the description or the notes |
 | `edit_details` | corrects title, company, location, link, publication date or contact |
+| `generate_pdf` | compiles the PDF summary for a period, as *Generate PDF* does, and says where it is |
 | `list_companies`, `add_company`, `update_company` | the same for the *Companies* list |
 
 Entries and companies are addressed by their id, which `list_entries` and

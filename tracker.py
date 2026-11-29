@@ -8,12 +8,14 @@ LaTeX summary. All files live in the output directory configured in config.py.
 import datetime
 import json
 import os
+import subprocess
 
 import config
 import entries
 
 APPLICATIONS_FILE = "applications.json"
 APPLICATIONS_TABLE = "applications.tex"
+APPLICATIONS_PDF = "applications.pdf"
 DOC_HEADER = r"""\documentclass{article}
 \usepackage[T1]{fontenc}
 \usepackage[margin=2cm]{geometry}
@@ -160,6 +162,33 @@ def write_latex_table(applications, start="", end=""):
     document = preamble + "".join(sections) + DOC_FOOTER
     with open(output_path(APPLICATIONS_TABLE), "w", encoding="utf-8") as f:
         f.write(document)
+
+
+def build_pdf(start="", end=""):
+    """Compile the PDF summary of the entries acted on within a period.
+
+    The LaTeX summary is written for the period first, then compiled with
+    pdflatex, which must be installed.
+
+    Args:
+        start: Optional ISO date (YYYY-MM-DD) of the lower bound, as for
+            write_latex_table.
+        end: Optional ISO date (YYYY-MM-DD) of the upper bound, likewise.
+
+    Returns:
+        Absolute path of the compiled PDF.
+
+    Raises:
+        RuntimeError: If pdflatex fails, carrying its output.
+    """
+    write_latex_table(load_applications(), start, end)
+    output_dir = config.get_output_dir()
+    result = subprocess.run(
+        ["pdflatex", "-interaction=nonstopmode", APPLICATIONS_TABLE],
+        cwd=output_dir, capture_output=True, text=True, errors="replace")
+    if result.returncode != 0:
+        raise RuntimeError(f"pdflatex failed:\n{result.stdout}")
+    return os.path.abspath(os.path.join(output_dir, APPLICATIONS_PDF))
 
 
 def add_application(record, priority=None, applied="", kind="job",

@@ -353,6 +353,41 @@ def edit_details(entry_id: str, title: str | None = None,
     return details(entry)
 
 
+@mcp.tool
+def generate_pdf(start: str = "", end: str = "") -> dict:
+    """Compile the PDF summary of the efforts made within a period.
+
+    The same summary the web interface's Generate PDF button produces, in
+    German, for the Arbeitsagentur. An entry belongs in a period when an
+    effort of your own falls inside it -- applying, an interview; an answer
+    from the other side does not count. The file is overwritten each time.
+
+    Args:
+        start: Optional ISO date of the first day of the period; empty
+            leaves it open.
+        end: Optional ISO date of the last day; empty leaves it open.
+            Both bounds are inclusive.
+
+    Returns:
+        The path of the PDF, the period it covers, and how many entries of
+        each kind it holds.
+    """
+    check_date(start, "start")
+    check_date(end, "end")
+    if start and end and start > end:
+        raise ToolError(f"start {start} lies after end {end}.")
+    try:
+        path = tracker.build_pdf(start, end)
+    except (OSError, RuntimeError) as error:
+        raise ToolError(f"The PDF could not be compiled: {error}")
+    counts = {}
+    for entry in tracker.load_applications():
+        if entry.reportable and entry.changed_between(start, end):
+            counts[entry.section] = counts.get(entry.section, 0) + 1
+    return {"pdf": path, "start": start or "open", "end": end or "open",
+            "entries": counts}
+
+
 @mcp.tool(annotations=READ_ONLY)
 def list_companies() -> list[dict]:
     """List the companies worth applying to, highest priority first.

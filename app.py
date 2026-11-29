@@ -6,7 +6,6 @@ import json
 import os
 import random
 import shutil
-import subprocess
 import tempfile
 import uuid
 
@@ -20,7 +19,6 @@ import tracker
 
 app = Flask(__name__)
 
-APPLICATIONS_PDF = "applications.pdf"
 DEMO_PORT = 5055
 # How far back the applications page looks for a change of status until
 # another period is chosen.
@@ -446,16 +444,11 @@ def applications_pdf():
     """
     start = request.args.get("start", "").strip()
     end = request.args.get("end", "").strip()
-    tracker.write_latex_table(tracker.load_applications(), start, end)
-    output_dir = config.get_output_dir()
-    result = subprocess.run(
-        ["pdflatex", "-interaction=nonstopmode", tracker.APPLICATIONS_TABLE],
-        cwd=output_dir, capture_output=True, text=True, errors="replace")
-    if result.returncode != 0:
-        return (f"pdflatex failed:\n{result.stdout}", 500,
+    try:
+        return send_file(tracker.build_pdf(start, end))
+    except RuntimeError as error:
+        return (str(error), 500,
                 {"Content-Type": "text/plain; charset=utf-8"})
-    return send_file(os.path.abspath(os.path.join(output_dir,
-                                                  APPLICATIONS_PDF)))
 
 
 def recent_dates(record, days):
