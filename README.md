@@ -207,25 +207,38 @@ demo companies are served from the same copy, as they are saved.
 the dates they are saved with, for a look at the output without running
 anything.
 
-## AI assistant (MCP server)
+## MCP server
+
+`mcp_server.py` makes the tracker available to an AI agent such as Claude
+Code through the [Model Context Protocol](https://modelcontextprotocol.io).
+Once it is registered, the agent can read and update your entries and
+generate the PDF summary when you ask it to in plain language, without you
+opening the web interface.
+
+### Registering it with Claude Code
+
+Install the requirements into the virtual environment (see *Setup*), then
+go to the folder you start Claude Code from and register the server there,
+giving the virtual environment's Python and the script as absolute paths:
 
 ```sh
-python mcp_server.py
+cd /path/to/folder-you-work-in
+claude mcp add --scope local job-search-tracker -- /path/to/job-search-tool/.venv/bin/python /path/to/job-search-tool/mcp_server.py
 ```
 
-`mcp_server.py` offers the tracker's operations to an AI assistant that
-speaks the [Model Context Protocol](https://modelcontextprotocol.io), such
-as Claude Code, as tools built with [FastMCP](https://gofastmcp.com). The
-assistant starts it as a subprocess and talks to it over stdin and stdout,
-so nothing listens on a port. To register it with Claude Code, give the
-interpreter of the virtual environment and the script, both as absolute
-paths:
+With `--scope local` (the default) the server belongs to that folder alone:
+Claude Code starts it in sessions opened there and in no others. The
+registration is kept in your own Claude Code settings, not in any project
+file.
 
-```sh
-claude mcp add job-search-tracker -- /path/to/job-search-tool/.venv/bin/python /path/to/job-search-tool/mcp_server.py
-```
+Start a new session in that folder, or reconnect from inside one with
+`/mcp`, to load the tools. `claude mcp list`, run in the same folder, shows
+whether the server is registered and connected. Claude Code starts the
+server once per session, so after changing `mcp_server.py` reconnect with
+`/mcp` for the change to take effect. To remove it again, run
+`claude mcp remove job-search-tracker` in that folder.
 
-The tools do what the web interface does, through the same classes:
+### What the agent can do
 
 | Tool | What it does |
 |---|---|
@@ -240,13 +253,29 @@ The tools do what the web interface does, through the same classes:
 | `generate_pdf` | compiles the PDF summary for a period, as *Generate PDF* does, and says where it is |
 | `list_companies`, `add_company`, `update_company` | the same for the *Companies* list |
 
-Entries and companies are addressed by their id, which `list_entries` and
-`list_companies` give, because their place in the list can change between
-two calls. What the assistant sends is checked as a form is: a status the
-kind of entry does not have, a date that is not an ISO date, or a required
-field left empty is refused with a message saying why, and nothing is
-written. Every call reads the files afresh and saves at once, so the web
-interface can stay open alongside. Deleting is left to the web interface.
+In practice you describe what happened and the agent finds the entry and
+makes the change, for example:
+
+- "Add the Backend Developer job at Example GmbH in Musterstadt, link
+  https://example.com/jobs/123, priority high."
+- "I applied to Example GmbH yesterday."
+- "Example GmbH invited me to an interview on 2025-03-10."
+- "The interview with Example GmbH moved to 2025-03-14."
+- "Example GmbH turned me down today."
+- "Change the title of the Example GmbH entry to Software Engineer (m/w/d)."
+- "Note on the Example GmbH entry: ask about the team size."
+- "Which applications are still waiting for an answer?"
+- "Generate the PDF for March 2025."
+- "Put Example AG on the companies list, careers page
+  https://example.com/careers, moderate priority."
+
+Every change goes through the same checks as the web forms: a status the
+kind of entry does not have, a date that is not an ISO date (YYYY-MM-DD),
+or a required field left empty is refused with a message saying why, and
+nothing is written. Changes are saved at once, and the web interface shows
+them on its next page load, so both can be used side by side. Entries and
+companies cannot be deleted through the server; that stays in the web
+interface.
 
 ## Output directory
 
